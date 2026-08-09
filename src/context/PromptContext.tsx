@@ -70,10 +70,7 @@ export function PromptProvider({ children }: { children: ReactNode }) {
       console.log('CALLING POST /api/prompts')
 
       try {
-        const newPrompt = await promptsApi.create({
-          ...draft,
-          order: prompts.length,
-        })
+        const newPrompt = await promptsApi.create(draft)
 
         console.log('POST SUCCESS:', newPrompt)
 
@@ -82,7 +79,7 @@ export function PromptProvider({ children }: { children: ReactNode }) {
         console.error('POST FAILED:', error)
       }
     },
-    [prompts.length, setPrompts],
+    [setPrompts],
   )
 
   // =========================================================
@@ -104,8 +101,6 @@ export function PromptProvider({ children }: { children: ReactNode }) {
         const updatedPrompt = await promptsApi.update(id, {
           ...draft,
           order: existing.order,
-          favorite: existing.favorite,
-          pinned: existing.pinned,
         })
 
         console.log('PUT SUCCESS:', updatedPrompt)
@@ -164,7 +159,6 @@ export function PromptProvider({ children }: { children: ReactNode }) {
           description: source.description,
           favorite: false,
           pinned: false,
-          order: prompts.length,
         })
 
         console.log('DUPLICATE POST SUCCESS:', copy)
