@@ -13,56 +13,109 @@ import { usePrompts } from './context/PromptContext'
 import { useToast } from './context/ToastContext'
 import { useDebounce } from './hooks/useDebounce'
 import { useKeyboardShortcut } from './hooks/useKeyboardShortcut'
-import type { Category, Prompt, PromptDraft, SortOption } from './types'
+import type { Category, Prompt, PromptDraft } from './types'
 
 export default function App() {
-  const { prompts, addPrompt, updatePrompt, deletePrompt } = usePrompts()
+  const {
+    prompts,
+    addPrompt,
+    updatePrompt,
+    deletePrompt,
+  } = usePrompts()
+
   const { showToast } = useToast()
 
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [category, setCategory] = useState<Category | 'All'>('All')
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [query, setQuery] = useState('')
-  const [sort, setSort] = useState<SortOption>('newest')
+  const [sort, setSort] = useState('custom')
 
-  const [modalPrompt, setModalPrompt] = useState<Prompt | null | undefined>(undefined)
-  const [viewingPrompt, setViewingPrompt] = useState<Prompt | null>(null)
-  const [deleteTarget, setDeleteTarget] = useState<Prompt | null>(null)
+  const [modalPrompt, setModalPrompt] =
+    useState<Prompt | null | undefined>(undefined)
 
-  const searchRef = useRef<HTMLInputElement>(null)
+  const [viewingPrompt, setViewingPrompt] =
+    useState<Prompt | null>(null)
+
+  const [deleteTarget, setDeleteTarget] =
+    useState<Prompt | null>(null)
+
+  const searchRef = useRef<HTMLInputElement | null>(null)
+
   const debouncedQuery = useDebounce(query, 200)
 
-  useKeyboardShortcut({ key: 'n', onTrigger: () => setModalPrompt(null) })
-  useKeyboardShortcut({ key: '/', onTrigger: () => searchRef.current?.focus() })
+  // Keyboard shortcuts
+  useKeyboardShortcut({
+    key: 'n',
+    onTrigger: () => setModalPrompt(null),
+  })
+
+  useKeyboardShortcut({
+    key: '/',
+    onTrigger: () => searchRef.current?.focus(),
+  })
 
   const visiblePrompts = useMemo(() => {
     const q = debouncedQuery.trim().toLowerCase()
 
     let list = prompts.filter((p) => {
-      const matchesCategory = category === 'All' || p.category === category
-      const matchesFavorite = !favoritesOnly || p.favorite
+      const matchesCategory =
+        category === 'All' || p.category === category
+
+      const matchesFavorite =
+        !favoritesOnly || p.favorite
+
       const matchesQuery =
-        !q || p.title.toLowerCase().includes(q) || p.content.toLowerCase().includes(q)
-      return matchesCategory && matchesFavorite && matchesQuery
+        !q ||
+        p.title.toLowerCase().includes(q) ||
+        p.content.toLowerCase().includes(q)
+
+      return (
+        matchesCategory &&
+        matchesFavorite &&
+        matchesQuery
+      )
     })
 
+    // Sort prompts
     list = [...list].sort((a, b) => {
       switch (sort) {
         case 'oldest':
-          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+          return (
+            new Date(a.createdAt).getTime() -
+            new Date(b.createdAt).getTime()
+          )
+
         case 'az':
           return a.title.localeCompare(b.title)
+
         case 'za':
           return b.title.localeCompare(a.title)
+
         case 'newest':
+          return (
+            new Date(b.createdAt).getTime() -
+            new Date(a.createdAt).getTime()
+          )
+
+        case 'custom':
         default:
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          return a.order - b.order
       }
     })
 
-    // Pinned prompts always float to the top, preserving the chosen sort within each group.
-    return [...list.filter((p) => p.pinned), ...list.filter((p) => !p.pinned)]
-  }, [prompts, category, favoritesOnly, debouncedQuery, sort])
+    // Pinned prompts always appear at the top.
+    return [
+      ...list.filter((p) => p.pinned),
+      ...list.filter((p) => !p.pinned),
+    ]
+  }, [
+    prompts,
+    category,
+    favoritesOnly,
+    debouncedQuery,
+    sort,
+  ])
 
   function handleSave(draft: PromptDraft) {
     if (modalPrompt) {
@@ -72,13 +125,17 @@ export default function App() {
       addPrompt(draft)
       showToast('Prompt added.')
     }
+
     setModalPrompt(undefined)
   }
 
   function handleConfirmDelete() {
     if (!deleteTarget) return
+
     deletePrompt(deleteTarget.id)
+
     showToast('Prompt deleted.', 'info')
+
     setDeleteTarget(null)
   }
 
@@ -91,23 +148,42 @@ export default function App() {
           setSidebarOpen(false)
         }}
         favoritesOnly={favoritesOnly}
-        onToggleFavoritesOnly={() => setFavoritesOnly((v) => !v)}
+        onToggleFavoritesOnly={() =>
+          setFavoritesOnly((v) => !v)
+        }
         open={sidebarOpen}
       />
 
       {sidebarOpen && (
-        <div className="sidebar-scrim" onClick={() => setSidebarOpen(false)} aria-hidden="true" />
+        <div
+          className="sidebar-scrim"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
       )}
 
       <div className="app-main">
-        <Navbar onToggleSidebar={() => setSidebarOpen((v) => !v)} onNewPrompt={() => setModalPrompt(null)} />
+        <Navbar
+          onToggleSidebar={() =>
+            setSidebarOpen((v) => !v)
+          }
+          onNewPrompt={() => setModalPrompt(null)}
+        />
 
         <main className="app-content">
           <DashboardStats />
 
           <div className="toolbar">
-            <SearchBar ref={searchRef} value={query} onChange={setQuery} />
-            <SortDropdown value={sort} onChange={setSort} />
+            <SearchBar
+              ref={searchRef}
+              value={query}
+              onChange={setQuery}
+            />
+
+            <SortDropdown
+              value={sort}
+              onChange={setSort}
+            />
           </div>
 
           <PromptGrid
@@ -122,7 +198,11 @@ export default function App() {
       </div>
 
       {modalPrompt !== undefined && (
-        <PromptModal initial={modalPrompt} onClose={() => setModalPrompt(undefined)} onSave={handleSave} />
+        <PromptModal
+          initial={modalPrompt}
+          onClose={() => setModalPrompt(undefined)}
+          onSave={handleSave}
+        />
       )}
 
       {viewingPrompt && (
