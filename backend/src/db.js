@@ -1,10 +1,16 @@
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
+import fs from 'node:fs'
 import crypto from 'node:crypto'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const dbPath = path.join(__dirname, '..', 'data', 'prompts.db')
+const dataDir = path.join(__dirname, '..', 'data')
+const dbPath = path.join(dataDir, 'prompts.db')
+
+// The data/ folder isn't tracked by Git (Git doesn't track empty folders), so it
+// won't exist on a fresh deploy — create it before SQLite tries to open a file in it.
+fs.mkdirSync(dataDir, { recursive: true })
 
 export const db = new DatabaseSync(dbPath)
 db.exec('PRAGMA journal_mode = WAL;')
